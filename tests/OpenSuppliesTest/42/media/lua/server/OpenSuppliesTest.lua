@@ -171,3 +171,13 @@ for _, name in ipairs({ "Started", "Placed", "Cancelled", "Cleaned" }) do
         print("[OpenSuppliesTest] signal " .. name .. " " .. event.type .. " " .. event.x .. "," .. event.y)
     end)
 end
+
+-- Only admins hear the explosion. Other players must not, even if they stand beside it.
+OpenSupplies.register("OpenSuppliesTest.OnlyAdminsHear", {
+    where = { x = 10900, y = 10030, z = 0 },
+    what = {},
+    sounds = { {
+        sound = "PipeBombExplode", when = "started", distance = "all",
+        hears = function(player) return not isServer() or player:getRole():hasCapability(Capability.CreateStory) end,
+    } },
+})
