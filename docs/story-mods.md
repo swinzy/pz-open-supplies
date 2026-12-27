@@ -154,7 +154,8 @@ across to find room for all its vehicles. If there is none, the event is cancell
 Only what a definition asks to avoid is avoided. Without `avoid`, events may happen in towns and safehouses too. A story
 mod should let the server owner choose the zones and distances of its events.
 
-A position may have a `direction` for its scene: 0 is east, 90 south. Without one, it is that of the road there, or random.
+A position may have a `direction` for its scene: 0 is east, 90 south. Without one, it is that of the road there, or random; away
+from roads, the scene is turned if it does not fit.
 
 Without a fixed scene, an event may move up to 5 squares from its place to find free ground.
 

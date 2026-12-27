@@ -237,6 +237,7 @@ function OpenSupplies.start(eventType, position, data)
 
     local hours = getGameTime():getWorldAgeHours()
     local expireHours = getExpireHours(definition.expireDays, "ExpireDays")
+    local direction = where.direction or OpenSuppliesPlaces.getRoadDirection(math.floor(where.x), math.floor(where.y))
     -- Random, not counted: a counter would hand out the same ID again after a crash without saving.
     local id = getRandomUUID()
     local event = {
@@ -246,8 +247,9 @@ function OpenSupplies.start(eventType, position, data)
         y = math.floor(where.y),
         z = math.floor(where.z or 0),
         -- Fixed scenes stand along the road, one way or the other.
-        direction = where.direction or (OpenSuppliesPlaces.getRoadDirection(math.floor(where.x), math.floor(where.y))
-            or ZombRand(2) * 90) + ZombRand(2) * 180,
+        direction = where.direction or (direction or ZombRand(2) * 90) + ZombRand(2) * 180,
+        -- Away from roads another direction is as good, if the scene does not fit this way.
+        isAnyDirection = direction == nil or nil,
         worldHours = hours,
         expires = expireHours and hours + expireHours or nil,
         hoursAfterArrival = getExpireHours(definition.expireDaysAfterArrival, "ExpireDaysAfterArrival"),
@@ -366,6 +368,7 @@ local function tryPlace(id, event)
     -- Before placing: an error halfway must not repeat the event every minute.
     -- Nobody came in time: the supplies are gone, the rest is still there.
     local withSupplies = not hasExpired(event)
+    event.direction = scene.direction
     setPlaced(event)
     OpenSuppliesPlacement.mark(event, id)
     contents[id] = nil

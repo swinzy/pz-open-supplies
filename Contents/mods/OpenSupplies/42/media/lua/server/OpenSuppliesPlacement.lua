@@ -105,9 +105,13 @@ function OpenSuppliesPlacement.prepare(what, position, log)
     if not OpenSuppliesSquares.isLoaded(position, radius + SCENE_SHIFT_ALONG + SCENE_SHIFT_ACROSS) then
         return { isWaiting = true }
     end
-    scene.origin = findSceneOrigin(scene.vehicles, position, scene.direction)
-    if not scene.origin then return { isTooLarge = true } end
-    return scene
+    local first = scene.direction
+    for turn = 0, position.isAnyDirection and 270 or 0, 90 do
+        scene.direction = (first + turn) % 360
+        scene.origin = findSceneOrigin(scene.vehicles, position, scene.direction)
+        if scene.origin then return scene end
+    end
+    return { isTooLarge = true }
 end
 
 local function placeZombies(spec, scene, position, taken, log)
