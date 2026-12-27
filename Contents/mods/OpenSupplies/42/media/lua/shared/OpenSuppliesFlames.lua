@@ -19,20 +19,23 @@ local LARGE_COLUMN = {
     { 48, 330 }, { 24, 405 }, { 72, 425 }, { 52, 510 }, { 96, 520 }, { 60, 600 }, { 110, 640 },
 }
 
--- 'flame' is the number of one of the game's animations; 'shade' is how bright the smoke is.
+-- 'flame' is the number of one of the game's animations; 'shade' is how bright the smoke is;
+-- 'size' is what the game's sound of fire goes by.
 local LOOKS = {
-    small = { flame = "01", light = 4 },
-    large = { flame = "03", light = 10, column = LARGE_COLUMN, shade = 0.35 },
+    small = { flame = "01", light = 4, size = 0 },
+    large = { flame = "03", light = 10, size = 2, column = LARGE_COLUMN, shade = 0.35 },
     smoke = { column = COLUMN, shade = 0.5 },
 }
-local LIGHT_COLOR = { r = 0.61, g = 0.175, b = 0 }
+-- A little more yellow than the light of the game's own fires, which is rather red.
+local LIGHT_COLOR = { r = 0.63, g = 0.25, b = 0.03 }
+local SOUND = "Fire"
 local FRAMES = 30
 local FRAME_STEP = 0.5
 
 -- Fires that look right already.
 local isShown = {}
--- The lights of fires: { fire, light }.
-local lights = {}
+-- What belongs to a fire here: { fire, light, emitter, sound }.
+local effects = {}
 
 function OpenSuppliesFlames.isLook(look) return LOOKS[look] ~= nil end
 
@@ -53,6 +56,17 @@ local function attach(fire, name, animation, right, up, color)
     fire:AttachAnim(name, animation, FRAMES, FRAME_STEP, -right, up, true, 0, false, 0.7, color, true)
 end
 
+local function addEffects(fire, look)
+    local square = fire:getSquare()
+    local x, y, z = square:getX(), square:getY(), square:getZ()
+    local light = IsoLightSource.new(x, y, z, LIGHT_COLOR.r, LIGHT_COLOR.g, LIGHT_COLOR.b, look.light)
+    getCell():addLamppost(light)
+    local emitter = getWorld():getFreeEmitter(x + 0.5, y + 0.5, z)
+    local sound = emitter:playSoundImpl(SOUND, false, nil)
+    emitter:setParameterValueByName(sound, "FireSize", look.size)
+    table.insert(effects, { fire = fire, light = light, emitter = emitter, sound = sound })
+end
+
 --- Makes a fire look right, once after it was made or loaded.
 function OpenSuppliesFlames.show(fire)
     if isShown[fire] then return end
@@ -62,12 +76,7 @@ function OpenSuppliesFlames.show(fire)
     local right, up = data[OpenSuppliesFlames.RIGHT] or 0, data[OpenSuppliesFlames.UP] or 0
     -- A dedicated server draws nothing.
     if isServer() then return end
-    if look.light then
-        local square = fire:getSquare()
-        local light = IsoLightSource.new(square:getX(), square:getY(), square:getZ(), LIGHT_COLOR.r, LIGHT_COLOR.g, LIGHT_COLOR.b, look.light)
-        getCell():addLamppost(light)
-        table.insert(lights, { fire = fire, light = light })
-    end
+    if look.flame then addEffects(fire, look) end
     fire:RemoveAttachedAnims()
     -- The flame comes last, in front of its smoke.
     if look.column then
@@ -78,17 +87,18 @@ function OpenSuppliesFlames.show(fire)
     if look.flame then attach(fire, "Fire", look.flame, right, up, ColorInfo.new(1, 1, 1, 1)) end
 end
 
--- The light does not go out with its fire, nor when its place is unloaded.
-local function removeLights()
-    for i = #lights, 1, -1 do
-        local fire, light = lights[i].fire, lights[i].light
-        local square = getSquare(light:getX(), light:getY(), light:getZ())
-        if not square or OpenSuppliesFlames.find(square) ~= fire then
-            getCell():removeLamppost(light)
-            isShown[fire] = nil
-            table.remove(lights, i)
+-- Light and sound do not end with their fire, nor when its place is unloaded.
+local function removeEffects()
+    for i = #effects, 1, -1 do
+        local effect = effects[i]
+        local square = getSquare(effect.light:getX(), effect.light:getY(), effect.light:getZ())
+        if not square or OpenSuppliesFlames.find(square) ~= effect.fire then
+            getCell():removeLamppost(effect.light)
+            effect.emitter:stopOrTriggerSoundLocal(effect.sound)
+            isShown[effect.fire] = nil
+            table.remove(effects, i)
         end
     end
 end
 
-if not isServer() then Events.EveryOneMinute.Add(removeLights) end
+if not isServer() then Events.EveryOneMinute.Add(removeEffects) end
