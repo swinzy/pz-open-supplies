@@ -72,6 +72,7 @@ Zombies that chase somebody or follow a sound are not held back; they return whe
 | `corpses` | `outfit`, `count`, `femaleChance`, `blood` (5 by default), `items` (on each of them), `keyFor` (on the first) |
 | `groundItems` | `items`, `scatter` (with `at`: spread them around that place). They expire only if nobody comes at all. |
 | `scenery` | `sprite`, the name of a tile. For looks only. |
+| `fires` | `look`: `"large"` with thick smoke, `"small"` or `"smoke"`; `hours` until it goes out, 6 by default. It gives light and warmth, but never spreads and burns nothing. |
 
 A vehicle without a fixed place needs 7 by 3 free squares outdoors, without fences or lamp posts. Where there is no room, it is left out and the log says so.
 
@@ -182,7 +183,7 @@ Each stage calls a function of the definition, then a Lua event that any mod can
 | Definition | Lua event | When | Second argument |
 |---|---|---|---|
 | `onStarted(event)` | `OnOpenSuppliesStarted` | Time and place are chosen | |
-| `onPlaced(event, objects)` | `OnOpenSuppliesPlaced` | Everything stands in the world | `objects.containers`, `vehicles`, `zombies`, `corpses`, `groundItems`, `scenery`: lists |
+| `onPlaced(event, objects)` | `OnOpenSuppliesPlaced` | Everything stands in the world | `objects.containers`, `vehicles`, `zombies`, `corpses`, `groundItems`, `scenery`, `fires`: lists |
 | `onCancelled(event)` | `OnOpenSuppliesCancelled` | Cancelled before it was placed, or no room for its scene | |
 | `onCleaned(event, result)` | `OnOpenSuppliesCleaned` | The supplies have expired and the place is loaded | `result.removed`, `result.kept` |
 

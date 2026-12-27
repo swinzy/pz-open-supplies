@@ -654,3 +654,36 @@ if require("OpenSuppliesCheckScenario") == "fences" then
         end
     end)
 end
+
+-- Fires burn for a while, do not spread, and go out.
+if require("OpenSuppliesCheckScenario") == "fires" then
+    local minutes, isPlaced = 0, false
+    local function count()
+        local events, others = 0, 0
+        for x = X - 12, X + 12 do
+            for y = Y - 12, Y + 12 do
+                local objects = getSquare(x, y, 0):getObjects()
+                for i = 0, objects:size() - 1 do
+                    if instanceof(objects:get(i), "IsoFire") then
+                        if OpenSuppliesFlames.find(getSquare(x, y, 0)) then events = events + 1 else others = others + 1 end
+                    end
+                end
+            end
+        end
+        return events, others
+    end
+    Events.EveryOneMinute.Add(function()
+        if not OpenSuppliesPlacement.isLoaded({ x = X, y = Y, z = 0 }, 32) then return end
+        if not isPlaced then
+            isPlaced = true
+            local objects = placeNow({ fires = {
+                { look = "large", hours = 0.1, at = { along = -4 } }, { look = "small", hours = 0.1, at = {} },
+                { hours = 0.2, at = { along = 4 } },
+            } }, { x = X, y = Y, z = 0, direction = 0 }, "fires", true, print)
+            print("[Check] fires placed=" .. #objects.fires)
+        end
+        minutes = minutes + 1
+        local events, others = count()
+        print("[Check] fires minute=" .. minutes .. " burning=" .. events .. " others=" .. others .. ".")
+    end)
+end

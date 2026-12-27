@@ -1,6 +1,7 @@
 -- Puts the contents of an event into the loaded world.
 if isClient() then return end
 
+require "OpenSuppliesFires"
 require "OpenSuppliesGroups"
 require "OpenSuppliesItems"
 require "OpenSuppliesLayout"
@@ -51,7 +52,7 @@ local function getSceneRadius(what, vehicles)
     for _, entry in ipairs(vehicles) do
         if entry.pose then add(entry.pose, entry.size.length) end
     end
-    for _, kind in ipairs({ "supplies", "zombies", "corpses", "groundItems", "scenery" }) do
+    for _, kind in ipairs({ "supplies", "zombies", "corpses", "groundItems", "scenery", "fires" }) do
         for _, spec in ipairs(what[kind] or {}) do
             if spec.at then add(OpenSuppliesLayout.getPose(spec.at), OpenSuppliesSquares.FIXED_RADIUS) end
         end
@@ -196,7 +197,9 @@ end
 --- Places a scene and returns the new objects, as lists by kind.
 function OpenSuppliesPlacement.place(scene, position, id, withSupplies, log)
     local what = scene.what
-    local objects = { containers = {}, vehicles = {}, zombies = {}, corpses = {}, groundItems = {}, scenery = {} }
+    local objects = {
+        containers = {}, vehicles = {}, zombies = {}, corpses = {}, groundItems = {}, scenery = {}, fires = {},
+    }
     local isKeyHeld, vehiclesById, taken = {}, {}, {}
     for _, specs in ipairs({ what.zombies or {}, what.corpses or {}, withSupplies and what.supplies or {} }) do
         for _, spec in ipairs(specs) do
@@ -229,6 +232,10 @@ function OpenSuppliesPlacement.place(scene, position, id, withSupplies, log)
     for _, spec in ipairs(what.scenery or {}) do
         local object = placeScenery(spec, scene, position, taken, log)
         if object then table.insert(objects.scenery, object) end
+    end
+    for _, spec in ipairs(what.fires or {}) do
+        local fire = OpenSuppliesFires.place(spec, scene, position, taken, log)
+        if fire then table.insert(objects.fires, fire) end
     end
     if withSupplies then
         local fixed = {}

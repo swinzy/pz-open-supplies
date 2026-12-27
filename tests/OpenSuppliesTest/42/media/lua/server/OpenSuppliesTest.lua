@@ -154,6 +154,18 @@ OpenSupplies.register("OpenSuppliesTest.Guards", {
     onPlaced = function(event) guardedEvents[event.id] = getGameTime():getWorldAgeHours() end,
 })
 
+-- The three kinds of fire, for one game hour. They must not spread, not even in a field.
+OpenSupplies.register("OpenSuppliesTest.Fires", {
+    where = { x = 10900, y = 10030, z = 0 },
+    what = {
+        fires = {
+            { look = "large", hours = 1, at = { along = -4 } },
+            { look = "small", hours = 1, at = {} },
+            { look = "smoke", hours = 1, at = { along = 4 } },
+        },
+    },
+})
+
 for _, name in ipairs({ "Started", "Placed", "Cancelled", "Cleaned" }) do
     Events["OnOpenSupplies" .. name].Add(function(event)
         print("[OpenSuppliesTest] signal " .. name .. " " .. event.type .. " " .. event.x .. "," .. event.y)

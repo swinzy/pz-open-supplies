@@ -7,13 +7,13 @@
 set -u
 PZTEST=$(realpath "$1"); shift
 if [ $# -ne 1 ]; then
-    [ $# -eq 0 ] && set -- restart crash clean group home stray scenes keys fences
+    [ $# -eq 0 ] && set -- restart crash clean group home stray scenes keys fences fires
     RESULT=0
     for scenario in "$@"; do "$0" "$PZTEST" "$scenario" || RESULT=1; done
     exit $RESULT
 fi
 SCENARIO=$1
-case $SCENARIO in restart | crash | clean | group | home | stray | scenes | keys | fences) ;; *) echo "unknown scenario: $SCENARIO"; exit 1 ;; esac
+case $SCENARIO in restart | crash | clean | group | home | stray | scenes | keys | fences | fires) ;; *) echo "unknown scenario: $SCENARIO"; exit 1 ;; esac
 say() { echo "[$SCENARIO] ok: $*"; }
 HERE=$(realpath "$(dirname "$0")"); ROOT=$(realpath "$HERE/../..")
 SESSION=${TEST_SESSION:?set it to the name that pztest shows as the user of the server}
@@ -103,6 +103,11 @@ group)
 home)
     load; wait_for "Check\] minute 1 home far=6 .* free far=6"
     wait_for "Check\] minute .* home far=0 .* free far=6"; say "the group was called back, the free one was not" ;;
+fires)
+    printf '%s\n' "10900 10030" "10870 10000" "10870 10060" "10930 10000" "10930 10060" "10900 10000" "10900 10060" "10870 10030" "10930 10030" > "$WORK/area"
+    wait_for "Check\] fires placed=3"; wait_for "Check\] fires minute=3 burning=3 others=0\\."; say "three fires burn"
+    wait_for "Check\] fires .* burning=1 others=0\\."; say "two went out first"
+    wait_for "Check\] fires minute=16 burning=0 others=0\\."; say "all went out, nothing else burns" ;;
 scenes | keys | fences)
     printf '%s\n' "10900 10030" "10870 10000" "10870 10060" "10930 10000" "10930 10060" "10900 10000" "10900 10060" "10870 10030" "10930 10030" > "$WORK/area"
     wait_for "Check\] $SCENARIO rounds="
