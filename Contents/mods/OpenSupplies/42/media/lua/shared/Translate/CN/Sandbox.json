@@ -1,0 +1,7 @@
+{
+    "Sandbox_OpenSupplies": "OpenSupplies",
+    "Sandbox_OpenSupplies_ExpireDays": "物资过期时间（天）",
+    "Sandbox_OpenSupplies_ExpireDays_tooltip": "从事件发生时算起。0：永不过期。动过的物资不会消失。",
+    "Sandbox_OpenSupplies_ExpireDaysAfterArrival": "首次有人到达后的过期时间（天）",
+    "Sandbox_OpenSupplies_ExpireDaysAfterArrival_tooltip": "从第一次有人靠近时算起。0：永不过期。两个时间以先到的为准。"
+}

@@ -1,0 +1,6 @@
+{
+    "ContextMenu_OpenSupplies_Start": "开始",
+    "ContextMenu_OpenSupplies_StartHere": "在这里开始",
+    "ContextMenu_OpenSupplies_Cancel": "取消 %1（%2, %3）",
+    "ContextMenu_OpenSupplies_Empty": "没有事件"
+}

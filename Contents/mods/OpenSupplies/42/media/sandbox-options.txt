@@ -1,0 +1,21 @@
+VERSION = 1,
+
+option OpenSupplies.ExpireDays
+{
+	type = double,
+	min = 0,
+	max = 365,
+	default = 10,
+	page = OpenSupplies,
+	translation = OpenSupplies_ExpireDays,
+}
+
+option OpenSupplies.ExpireDaysAfterArrival
+{
+	type = double,
+	min = 0,
+	max = 365,
+	default = 5,
+	page = OpenSupplies,
+	translation = OpenSupplies_ExpireDaysAfterArrival,
+}

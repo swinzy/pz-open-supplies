@@ -1,0 +1,7 @@
+{
+    "Sandbox_OpenSupplies": "OpenSupplies",
+    "Sandbox_OpenSupplies_ExpireDays": "Supplies expire after (days)",
+    "Sandbox_OpenSupplies_ExpireDays_tooltip": "Counted from the event. 0: never. Touched supplies always stay.",
+    "Sandbox_OpenSupplies_ExpireDaysAfterArrival": "Supplies expire after first arrival (days)",
+    "Sandbox_OpenSupplies_ExpireDaysAfterArrival_tooltip": "Counted from when somebody first comes near. 0: never. Whichever time ends first counts."
+}

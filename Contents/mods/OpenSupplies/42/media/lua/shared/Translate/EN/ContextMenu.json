@@ -1,0 +1,6 @@
+{
+    "ContextMenu_OpenSupplies_Start": "Start",
+    "ContextMenu_OpenSupplies_StartHere": "Start here",
+    "ContextMenu_OpenSupplies_Cancel": "Cancel %1 (%2, %3)",
+    "ContextMenu_OpenSupplies_Empty": "No events"
+}
