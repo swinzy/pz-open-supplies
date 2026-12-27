@@ -1,5 +1,7 @@
 name=OpenSupplies
 id=OpenSupplies
 description=Does nothing without a story mod. An engine for supply events: it decides when and where, waits until the place is loaded, and puts everything there exactly once.
+poster=poster.png
+icon=icon.png
 modversion=0.1.0
 versionMin=42.23.0
