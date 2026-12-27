@@ -2,7 +2,7 @@ version=1
 id=3864604039
 title=OpenSupplies
 description=[h1]An event engine for story mods. Alone it does nothing.[/h1]
-description=[b]Players:[/b] you only need it if another mod asks for it, such as Supplies4Us.
+description=[b]Players:[/b] you only need it if another mod asks for it, such as [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3864607331]Supplies4Us[/url].
 description=
 description=A story mod says [b]when[/b], [b]where[/b] and [b]what[/b]. OpenSupplies chooses the time and the place, waits until somebody comes near, puts everything there exactly once, and cleans up later.
 description=
@@ -36,7 +36,7 @@ description=
 description=[hr][/hr]
 description=
 description=[h1]给故事模组用的事件引擎，单独安装什么也不会发生。[/h1]
-description=[b]玩家：[/b]只有别的模组需要它时才用装，比如“物资归我”（Supplies4Us）。
+description=[b]玩家：[/b]只有别的模组需要它时才用装，比如 [url=https://steamcommunity.com/sharedfiles/filedetails/?id=3864607331]物资归我（Supplies4Us）[/url]。
 description=
 description=故事模组决定[b]什么时候[/b]、[b]在哪里[/b]、[b]有什么[/b]。OpenSupplies 负责选时间和地点，等有人靠近时把所有东西放好，只放一次，之后再清理。
 description=
