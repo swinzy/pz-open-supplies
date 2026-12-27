@@ -9,6 +9,27 @@ local function placeNow(what, position, id, withSupplies, log)
     return OpenSuppliesPlacement.place(scene, position, id, withSupplies, log), scene
 end
 
+-- What stands around the place, to understand why something did not fit.
+local function describeRoom()
+    local counts = { nothing = 0, blocked = 0, moving = 0, vehicle = 0 }
+    for x = X - 12, X + 12 do
+        for y = Y - 12, Y + 12 do
+            local square = getSquare(x, y, 0)
+            if not square then
+                counts.nothing = counts.nothing + 1
+            elseif square:isVehicleIntersecting() then
+                counts.vehicle = counts.vehicle + 1
+            elseif not square:isFree(false) then
+                counts.blocked = counts.blocked + 1
+            elseif not square:isFree(true) then
+                counts.moving = counts.moving + 1
+            end
+        end
+    end
+    return "of 625 squares: missing=" .. counts.nothing .. " blocked=" .. counts.blocked .. " moving=" .. counts.moving
+        .. " vehicle=" .. counts.vehicle
+end
+
 local function report()
     if not getSquare(X, Y, 0) then
         print("[Check] unloaded pending=" .. #OpenSupplies.getPending())
@@ -396,7 +417,7 @@ if require("OpenSuppliesCheckScenario") == "scenes" then
             or #objects.scenery ~= 1 or #objects.zombies ~= 2) then
             result.other = result.other + 1
             print("[Check] camp containers=" .. #objects.containers .. " corpses=" .. #objects.corpses .. " items="
-                .. #objects.groundItems .. " scenery=" .. #objects.scenery .. " zombies=" .. #objects.zombies)
+                .. #objects.groundItems .. " scenery=" .. #objects.scenery .. " zombies=" .. #objects.zombies .. " " .. describeRoom())
         end
     end)
 end
@@ -441,7 +462,8 @@ if require("OpenSuppliesCheckScenario") == "keys" then
         local objects, scene = placeNow(what, { x = X, y = Y, z = 0, direction = 0 }, "keys" .. round, true, print)
         local vehicle = objects and objects.vehicles[1]
         if not vehicle then
-            return "no vehicle, waiting=" .. tostring(scene.isWaiting) .. " tooLarge=" .. tostring(scene.isTooLarge)
+            return "no vehicle, waiting=" .. tostring(scene.isWaiting) .. " tooLarge=" .. tostring(scene.isTooLarge) .. " "
+                .. describeRoom()
         end
         local keyId = vehicle:getKeyId()
         local isInIgnition = vehicle:isKeysInIgnition()
@@ -623,9 +645,8 @@ if require("OpenSuppliesCheckScenario") == "fences" then
                 { script = "Base.CarNormal", at = isFixed and { along = 7, angle = 20 } or nil },
             } }, { x = X + ZombRand(-3, 4), y = Y + ZombRand(-3, 4), z = 0, direction = ZombRand(24) * 15 }, "fence" .. round, false, print)
             last = objects and objects.vehicles or nil
-            return
         end
-        if round == ROUNDS then
+        if round >= ROUNDS and not last then
             isDone = true
             print("[Check] fences rounds=" .. round .. " placed=" .. result.placed .. " unknown="
                 .. result.placed - result.known .. " across=" .. result.across

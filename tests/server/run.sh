@@ -3,7 +3,7 @@
 # after coming back, and after a crash between saving the map and saving the event list.
 # Usage: TEST_SESSION=<name> tests/server/run.sh <pztest> [scenario...]
 # pztest is a tool that starts and stops a test server; it is not part of this repository.
-# One scenario after the other, each in a new world. All of them by default.
+# One scenario after the other, each in a new world. All of them by default. SEED=<text> makes the same world again.
 set -u
 PZTEST=$(realpath "$1"); shift
 if [ $# -ne 1 ]; then
@@ -38,7 +38,7 @@ save_log() { cp "$LOG" "$WORK/log.$RUN" 2>/dev/null; }
 start() {
     RUN=$1; shift
     "$PZTEST" start auto $SESSION "$ROOT/Contents/mods/OpenSupplies" "$ROOT/tests/OpenSuppliesTest" "$WORK/OpenSuppliesCheck" \
-        -o SaveWorldEveryMinutes=0 --classpath "$WORK/classes" --main AreaLoader -D area.file="$WORK/area" "$@" > "$WORK/start" 2>&1 \
+        -o SaveWorldEveryMinutes=0 ${SEED:+-o Seed=$SEED} --classpath "$WORK/classes" --main AreaLoader -D area.file="$WORK/area" "$@" > "$WORK/start" 2>&1 \
         || { tail -5 "$WORK/start"; IS_OURS=; echo "[$SCENARIO] FAIL: server not started"; exit 1; }
     IS_OURS=1
 }
