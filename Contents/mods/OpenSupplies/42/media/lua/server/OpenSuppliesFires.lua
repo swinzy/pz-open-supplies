@@ -1,5 +1,6 @@
--- Fires that belong to a scene. They are the kind that the game uses for campfires: they give light and warmth,
--- but do not spread and burn nothing. The game never puts them out, so that is done here.
+-- Fires that belong to a scene. They only look like fires: whoever walks into a real one burns, zombies by the dozen,
+-- and sets the grass alight. The game's smoke is harmless, so each of them is one, and gets its flames in
+-- OpenSuppliesFlames.lua.
 if isClient() then return end
 
 require "OpenSuppliesFlames"
@@ -9,6 +10,14 @@ require "OpenSuppliesSquares"
 OpenSuppliesFires = {}
 
 local DEFAULT_HOURS = 6
+
+-- Smoke has a life of its own, counted in steps of 1/30 second. While its place is not loaded these are seconds of the
+-- game's clock. It changes its look after a twelfth of its life, so it gets much more than it needs.
+local STEPS_PER_HOUR = 3600 * 1000 / 30
+local LIFE_FACTOR = 13
+local MAX_LIFE = 2000000000
+-- Any number above 0 keeps it going.
+local ENERGY = 100
 
 -- The size of the world on the screen. A step along x goes to the right and down, one along y to the left and down.
 local PIXELS_ACROSS, PIXELS_DOWN = 64, 32
@@ -59,7 +68,9 @@ function OpenSuppliesFires.place(spec, scene, position, taken, poses, log)
         square = OpenSuppliesSquares.findFree(position, OpenSuppliesSquares.SEARCH_RADIUS, taken)[1]
     end
     if not square then return nil end
-    local fire = IsoFire.new(getCell(), square)
+    local hours = spec.hours or DEFAULT_HOURS
+    local life = math.floor(math.min((hours + 1) * STEPS_PER_HOUR * LIFE_FACTOR, MAX_LIFE))
+    local fire = IsoFire.new(getCell(), square, true, ENERGY, life, true)
     fire:getModData()[OpenSuppliesFlames.MARK] = look
     if spec.on then
         fire:getModData()[OpenSuppliesFlames.RIGHT] = math.floor(right + 0.5)
@@ -74,7 +85,7 @@ function OpenSuppliesFires.place(spec, scene, position, taken, poses, log)
         x = square:getX(),
         y = square:getY(),
         z = square:getZ(),
-        ends = getGameTime():getWorldAgeHours() + (spec.hours or DEFAULT_HOURS),
+        ends = getGameTime():getWorldAgeHours() + hours,
     })
     return fire
 end

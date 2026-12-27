@@ -659,18 +659,21 @@ end
 if require("OpenSuppliesCheckScenario") == "fires" then
     local minutes, isPlaced = 0, false
     local function count()
-        local events, others = 0, 0
+        local events, others, dangerous = 0, 0, 0
         for x = X - 12, X + 12 do
             for y = Y - 12, Y + 12 do
                 local objects = getSquare(x, y, 0):getObjects()
                 for i = 0, objects:size() - 1 do
                     if instanceof(objects:get(i), "IsoFire") then
                         if OpenSuppliesFlames.find(getSquare(x, y, 0)) then events = events + 1 else others = others + 1 end
+                        -- The game does this where a player is near.
+                        objects:get(i):update()
                     end
                 end
+                if getSquare(x, y, 0):getProperties():has(IsoFlagType.burning) then dangerous = dangerous + 1 end
             end
         end
-        return events, others
+        return events, others, dangerous
     end
     Events.EveryOneMinute.Add(function()
         if not OpenSuppliesPlacement.isLoaded({ x = X, y = Y, z = 0 }, 32) then return end
@@ -683,7 +686,8 @@ if require("OpenSuppliesCheckScenario") == "fires" then
             print("[Check] fires placed=" .. #objects.fires)
         end
         minutes = minutes + 1
-        local events, others = count()
+        local events, others, dangerous = count()
         print("[Check] fires minute=" .. minutes .. " burning=" .. events .. " others=" .. others .. ".")
+        print("[Check] dangerous squares=" .. dangerous .. " minute=" .. minutes .. ".")
     end)
 end

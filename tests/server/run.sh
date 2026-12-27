@@ -107,7 +107,8 @@ fires)
     printf '%s\n' "10900 10030" "10870 10000" "10870 10060" "10930 10000" "10930 10060" "10900 10000" "10900 10060" "10870 10030" "10930 10030" > "$WORK/area"
     wait_for "Check\] fires placed=3"; wait_for "Check\] fires minute=3 burning=3 others=0\\."; say "three fires burn"
     wait_for "Check\] fires .* burning=1 others=0\\."; say "two went out first"
-    wait_for "Check\] fires minute=16 burning=0 others=0\\."; say "all went out, nothing else burns" ;;
+    wait_for "Check\] fires minute=16 burning=0 others=0\\."; say "all went out, nothing else burns"
+    grep -E "Check\] dangerous squares=[1-9]" "$LOG" | head -3 | grep . && fail "who walks there catches fire"; say "nobody can catch fire" ;;
 scenes | keys | fences)
     printf '%s\n' "10900 10030" "10870 10000" "10870 10060" "10930 10000" "10930 10060" "10900 10000" "10900 10060" "10870 10030" "10930 10030" > "$WORK/area"
     wait_for "Check\] $SCENARIO rounds="

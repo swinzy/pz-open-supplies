@@ -1,4 +1,4 @@
--- How the fires of events look. Shared, because a client that loads such a fire shows only a small flame.
+-- How the fires of events look. Shared, because a client that loads such a fire shows only a little smoke.
 OpenSuppliesFlames = {}
 
 --- On a fire of an event: how it looks, one of the names below.
@@ -23,13 +23,16 @@ local LARGE_COLUMN = {
 local LOOKS = {
     small = { flame = "01", light = 4 },
     large = { flame = "03", light = 10, column = LARGE_COLUMN, shade = 0.35 },
-    smoke = { light = 1, column = COLUMN, shade = 0.5 },
+    smoke = { column = COLUMN, shade = 0.5 },
 }
+local LIGHT_COLOR = { r = 0.61, g = 0.175, b = 0 }
 local FRAMES = 30
 local FRAME_STEP = 0.5
 
 -- Fires that look right already.
 local isShown = {}
+-- The lights of fires: { fire, light }.
+local lights = {}
 
 function OpenSuppliesFlames.isLook(look) return LOOKS[look] ~= nil end
 
@@ -57,9 +60,14 @@ function OpenSuppliesFlames.show(fire)
     local data = fire:getModData()
     local look = LOOKS[data[OpenSuppliesFlames.MARK]] or LOOKS.small
     local right, up = data[OpenSuppliesFlames.RIGHT] or 0, data[OpenSuppliesFlames.UP] or 0
-    fire:setLightRadius(look.light)
     -- A dedicated server draws nothing.
     if isServer() then return end
+    if look.light then
+        local square = fire:getSquare()
+        local light = IsoLightSource.new(square:getX(), square:getY(), square:getZ(), LIGHT_COLOR.r, LIGHT_COLOR.g, LIGHT_COLOR.b, look.light)
+        getCell():addLamppost(light)
+        table.insert(lights, { fire = fire, light = light })
+    end
     fire:RemoveAttachedAnims()
     -- The flame comes last, in front of its smoke.
     if look.column then
@@ -69,3 +77,18 @@ function OpenSuppliesFlames.show(fire)
     end
     if look.flame then attach(fire, "Fire", look.flame, right, up, ColorInfo.new(1, 1, 1, 1)) end
 end
+
+-- The light does not go out with its fire, nor when its place is unloaded.
+local function removeLights()
+    for i = #lights, 1, -1 do
+        local fire, light = lights[i].fire, lights[i].light
+        local square = getSquare(light:getX(), light:getY(), light:getZ())
+        if not square or OpenSuppliesFlames.find(square) ~= fire then
+            getCell():removeLamppost(light)
+            isShown[fire] = nil
+            table.remove(lights, i)
+        end
+    end
+end
+
+if not isServer() then Events.EveryOneMinute.Add(removeLights) end
