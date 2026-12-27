@@ -9,6 +9,10 @@
   <img src="preview.png" alt="OpenSupplies" width="240">
 </p>
 
+<p align="center">
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3864604039"><img src="https://img.shields.io/badge/Steam_%E5%88%9B%E6%84%8F%E5%B7%A5%E5%9D%8A-%E8%AE%A2%E9%98%85-2a475e?style=for-the-badge" alt="Steam 创意工坊: 订阅"></a>
+</p>
+
 ## 给故事 mod 用的事件引擎，单独安装什么也不会发生。
 
 故事 mod 决定**什么时候**、**在哪里**、**有什么**。OpenSupplies 负责选时间和地点，等有人靠近时把所有东西放好，只放一次，之后再清理。
@@ -54,6 +58,8 @@ OpenSupplies.register("MyMod.Parcel", {
 - 适用于 Build 42（42.23.0 或更新）。单人、多人都可以。只用 Lua。
 - 多人游戏：服务器和每个玩家都要装。一切由服务器决定。
 - 可以中途加进已有的存档。游戏内支持英文和简体中文。
+- [Steam 创意工坊](https://steamcommunity.com/sharedfiles/filedetails/?id=3864604039)
+- 创意工坊 ID：`3864604039`
 - 模组 ID：`OpenSupplies`
 
 ## 开发

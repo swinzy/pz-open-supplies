@@ -1,4 +1,5 @@
 version=1
+id=3864604039
 title=OpenSupplies
 description=[h1]An event engine for story mods. Alone it does nothing.[/h1]
 description=[b]Players:[/b] you only need it if another mod asks for it, such as Supplies4Us.
@@ -66,4 +67,4 @@ description=[/list]
 description=
 description=源码和故事模组编写指南（英文）： https://github.com/swinzy/pz-open-supplies 。代码许可证：MIT。logo 保留所有权利。
 tags=Build 42;Framework;Multiplayer
-visibility=private
+visibility=public

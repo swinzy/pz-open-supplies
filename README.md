@@ -9,6 +9,10 @@
   <img src="preview.png" alt="OpenSupplies" width="240">
 </p>
 
+<p align="center">
+  <a href="https://steamcommunity.com/sharedfiles/filedetails/?id=3864604039"><img src="https://img.shields.io/badge/Steam_Workshop-Subscribe-2a475e?style=for-the-badge" alt="Steam Workshop: Subscribe"></a>
+</p>
+
 ## An event engine for story mods. Alone it does nothing.
 
 A story mod says **when**, **where** and **what**. OpenSupplies chooses the time and the place, waits until somebody comes near, puts everything there exactly once, and cleans up later.
@@ -54,6 +58,8 @@ Everything else is in [Writing a story mod](docs/story-mods.md). **The interface
 - For Build 42 (42.23.0 or newer). Single player and multiplayer. Lua only.
 - Multiplayer: the server and every player need the mod. The server decides everything.
 - Can be added to an existing save. In the game: English and Simplified Chinese.
+- [Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3864604039)
+- Workshop ID: `3864604039`
 - Mod ID: `OpenSupplies`
 
 ## Development
