@@ -70,9 +70,9 @@ Zombies that chase somebody or follow a sound are not held back; they return whe
 | Other kinds | Keys |
 |---|---|
 | `corpses` | `outfit`, `count`, `femaleChance`, `blood` (5 by default), `items` (on each of them), `keyFor` (on the first) |
-| `groundItems` | `items`, `scatter` (with `at`: spread them around that place). They expire only if nobody comes at all. |
+| `groundItems` | `items`, for example a bag with things in it: `{ "Base.Suitcase", contains = { "Base.Axe" } }`; `scatter` (with `at`: spread them around that place). They expire only if nobody comes at all, and the sandbox option that removes items from the ground leaves them alone. |
 | `scenery` | `sprite`, the name of a tile. For looks only. |
-| `fires` | `look`: `"large"` under a tall column of black smoke, `"small"` without smoke, or `"smoke"`, a column without a flame; `hours` until it goes out, 6 by default. It gives light and warmth, but never spreads and burns nothing. |
+| `fires` | `look`: `"large"` under a tall column of black smoke, `"small"` without smoke, or `"smoke"`, a column without a flame; `hours` until it goes out, 6 by default. It gives light and warmth, but never spreads and burns nothing. `on`: the `id` of a vehicle with an `at`; the fire's own `at` is then a place on that vehicle, seen by its driver, with `up` for the height above the ground, in lengths of a square. |
 
 A vehicle without a fixed place needs 7 by 3 free squares outdoors, without fences or lamp posts. Where there is no room, it is left out and the log says so.
 
@@ -122,6 +122,15 @@ One car hit the side of another:
 vehicles = {
     { id = "victim", script = "Base.CarNormal", smashed = "Right", at = { angle = 90 } },
     { script = "Base.SUV", smashed = "Front", at = { along = -8 }, hits = "victim" },
+},
+```
+
+Smoke from its engine, and a flame on the ground beside it:
+
+```lua
+fires = {
+    { look = "smoke", on = "victim", at = { along = 1.6, up = 0.9 } },
+    { look = "small", at = { along = 1, across = 3 } },
 },
 ```
 

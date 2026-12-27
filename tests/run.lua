@@ -265,6 +265,8 @@ check("a car stops right before the side of another one", gapsAreRight)
 local inside = { along = 0, across = 0, angle = 0 }
 check("a car that starts too near is moved back",
     Layout.driveInto(inside, size, { along = 1, across = 0, angle = 0 }, size) and inside.along < -3 and inside.along > -3.3)
+local spot = Layout.getPoseOn({ along = 5, across = -2, angle = 90 }, { along = 3, across = 1 })
+check("a place on a turned vehicle", math.abs(spot.along - 4) < 0.001 and math.abs(spot.across - 1) < 0.001 and spot.angle == 90)
 check("a car that misses says so", not Layout.driveInto({ along = -9, across = 5, angle = 0 }, size, { along = 0, across = 0, angle = 0 }, size))
 check("a vehicle covers its squares", #Layout.getSquares({ along = 0, across = 0, angle = 0 }, size, { x = 0.5, y = 0.5 }, 0) == 15
     and #Layout.getSquares({ along = 0, across = 0, angle = 0 }, size, { x = 0.5, y = 0.5 }, 90) == 15)

@@ -54,7 +54,8 @@ local function getSceneRadius(what, vehicles)
     end
     for _, kind in ipairs({ "supplies", "zombies", "corpses", "groundItems", "scenery", "fires" }) do
         for _, spec in ipairs(what[kind] or {}) do
-            if spec.at then add(OpenSuppliesLayout.getPose(spec.at), OpenSuppliesSquares.FIXED_RADIUS) end
+            -- On a vehicle, the vehicle itself was counted before.
+            if spec.at and not spec.on then add(OpenSuppliesLayout.getPose(spec.at), OpenSuppliesSquares.FIXED_RADIUS) end
         end
     end
     return radius
@@ -200,7 +201,7 @@ function OpenSuppliesPlacement.place(scene, position, id, withSupplies, log)
     local objects = {
         containers = {}, vehicles = {}, zombies = {}, corpses = {}, groundItems = {}, scenery = {}, fires = {},
     }
-    local isKeyHeld, vehiclesById, taken = {}, {}, {}
+    local isKeyHeld, vehiclesById, posesById, taken = {}, {}, {}, {}
     for _, specs in ipairs({ what.zombies or {}, what.corpses or {}, withSupplies and what.supplies or {} }) do
         for _, spec in ipairs(specs) do
             if spec.keyFor then
@@ -226,7 +227,10 @@ function OpenSuppliesPlacement.place(scene, position, id, withSupplies, log)
         local vehicle = OpenSuppliesVehicles.place(entry, scene, position, isHeld, taken, log)
         if vehicle then
             table.insert(objects.vehicles, vehicle)
-            if vehicleId then vehiclesById[vehicleId] = vehicle end
+            if vehicleId then
+                vehiclesById[vehicleId] = vehicle
+                posesById[vehicleId] = entry.pose
+            end
         end
     end
     for _, spec in ipairs(what.scenery or {}) do
@@ -234,7 +238,7 @@ function OpenSuppliesPlacement.place(scene, position, id, withSupplies, log)
         if object then table.insert(objects.scenery, object) end
     end
     for _, spec in ipairs(what.fires or {}) do
-        local fire = OpenSuppliesFires.place(spec, scene, position, taken, log)
+        local fire = OpenSuppliesFires.place(spec, scene, position, taken, posesById, log)
         if fire then table.insert(objects.fires, fire) end
     end
     if withSupplies then

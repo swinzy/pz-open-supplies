@@ -3,11 +3,19 @@
 if isClient() then return end
 
 require "OpenSuppliesFlames"
+require "OpenSuppliesLayout"
 require "OpenSuppliesSquares"
 
 OpenSuppliesFires = {}
 
 local DEFAULT_HOURS = 6
+
+-- The size of the world on the screen. A step along x goes to the right and down, one along y to the left and down.
+local PIXELS_ACROSS, PIXELS_DOWN = 64, 32
+-- A level is 192 pixels high, and as high as 2.44949 squares are long.
+local PIXELS_UP = 192 / 2.44949
+-- How many squares nearer to the viewer a fire on a vehicle may stand.
+local MAX_NEARER = 4
 
 local function getFires()
     local data = ModData.getOrCreate("OpenSupplies")
@@ -15,28 +23,53 @@ local function getFires()
     return data.fires
 end
 
+-- A fire on a vehicle stands on a square nearer to the viewer and is drawn further up, or else the vehicle would
+-- hide it. Returns the square and how far from its middle to draw the fire, in pixels.
+local function findOnVehicle(at, pose, scene)
+    local x, y = OpenSuppliesLayout.toWorld(OpenSuppliesLayout.getPoseOn(pose, at), scene.origin, scene.direction)
+    for nearer = 1, MAX_NEARER do
+        local square = getSquare(math.floor(x) + nearer, math.floor(y) + nearer, scene.origin.z)
+        -- Only one fire on each square can be found again.
+        if square and not OpenSuppliesFlames.find(square) then
+            local dx, dy = x - square:getX() - 0.5, y - square:getY() - 0.5
+            return square, (dx - dy) * PIXELS_ACROSS, (at.up or 0) * PIXELS_UP - (dx + dy) * PIXELS_DOWN
+        end
+    end
+    return nil
+end
+
 --- Lights a fire. Returns it, or nil if there is no room.
-function OpenSuppliesFires.place(spec, scene, position, taken, log)
+-- @param poses the fixed vehicles that were placed: their poses by the 'id' of the vehicle
+function OpenSuppliesFires.place(spec, scene, position, taken, poses, log)
     local look = spec.look or "large"
     if not OpenSuppliesFlames.isLook(look) then
         log("unknown 'look' of a fire: " .. tostring(look))
         look = "large"
     end
-    local squares
-    if spec.at then
-        squares = OpenSuppliesSquares.findAt(spec.at, scene, 1, taken)
+    local square, right, up
+    if spec.on then
+        if not poses[spec.on] then
+            log("a fire is left out: no vehicle with an 'at' and this 'id' was placed: " .. tostring(spec.on))
+            return nil
+        end
+        square, right, up = findOnVehicle(spec.at or {}, poses[spec.on], scene)
+    elseif spec.at then
+        square = OpenSuppliesSquares.findAt(spec.at, scene, 1, taken)[1]
     else
-        squares = OpenSuppliesSquares.findFree(position, OpenSuppliesSquares.SEARCH_RADIUS, taken)
+        square = OpenSuppliesSquares.findFree(position, OpenSuppliesSquares.SEARCH_RADIUS, taken)[1]
     end
-    local square = squares[1]
     if not square then return nil end
     local fire = IsoFire.new(getCell(), square)
     fire:getModData()[OpenSuppliesFlames.MARK] = look
+    if spec.on then
+        fire:getModData()[OpenSuppliesFlames.RIGHT] = math.floor(right + 0.5)
+        fire:getModData()[OpenSuppliesFlames.UP] = math.floor(up + 0.5)
+    end
     square:AddTileObject(fire)
     fire:transmitCompleteItemToClients()
     OpenSuppliesFlames.show(fire)
     -- Nothing else belongs into the flames.
-    taken[OpenSuppliesSquares.getKey(square:getX(), square:getY())] = true
+    if not spec.on then taken[OpenSuppliesSquares.getKey(square:getX(), square:getY())] = true end
     table.insert(getFires(), {
         x = square:getX(),
         y = square:getY(),

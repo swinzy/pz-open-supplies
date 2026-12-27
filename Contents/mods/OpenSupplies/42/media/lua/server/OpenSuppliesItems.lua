@@ -13,21 +13,28 @@ local CONTAINER_SPRITES = {
     militaryCrate = "location_military_generic_01_0",
 }
 
--- An item is "Base.Axe" or { "Base.Axe", 2 }.
+-- An item is "Base.Axe", { "Base.Axe", 2 } or a bag with things in it: { "Base.Suitcase", contains = { ... } }.
 local function readItem(entry)
-    if type(entry) == "table" then return entry[1], entry[2] or 1 end
-    return entry, 1
+    if type(entry) == "table" then return entry[1], entry[2] or 1, entry.contains end
+    return entry, 1, nil
 end
 
 -- Creates all items of a list and hands them to a function.
 function OpenSuppliesItems.forEach(items, log, use)
     for _, entry in ipairs(items) do
-        local name, count = readItem(entry)
+        local name, count, contents = readItem(entry)
         for _ = 1, count do
             local item = instanceItem(name)
             if not item then
                 log("unknown item skipped: " .. tostring(name))
                 break
+            end
+            if contents then
+                if instanceof(item, "InventoryContainer") then
+                    OpenSuppliesItems.fill(item:getInventory(), contents, log)
+                else
+                    log(name .. " is no bag, so nothing was put into it")
+                end
             end
             use(item)
         end
@@ -99,6 +106,8 @@ function OpenSuppliesItems.placeOnGround(spec, scene, position, taken, log)
         local square = squares[1]
         if not spec.at or spec.scatter then square = squares[ZombRand(#squares) + 1] end
         square:AddWorldInventoryItem(item, ZombRandFloat(0.1, 0.9), ZombRandFloat(0.1, 0.9), 0)
+        -- Sandbox options can remove items that lie around for some hours. These are waiting to be found.
+        if item:getWorldItem() then item:getWorldItem():setIgnoreRemoveSandbox(true) end
         table.insert(items, item)
     end)
     return items

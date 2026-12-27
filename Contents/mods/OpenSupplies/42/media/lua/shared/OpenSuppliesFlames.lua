@@ -3,12 +3,16 @@ OpenSuppliesFlames = {}
 
 --- On a fire of an event: how it looks, one of the names below.
 OpenSuppliesFlames.MARK = "OpenSuppliesFire"
+-- How far it is drawn from the middle of its square, in pixels.
+OpenSuppliesFlames.RIGHT = "OpenSuppliesFireRight"
+OpenSuppliesFlames.UP = "OpenSuppliesFireUp"
 
 -- One cloud of the game is no higher than its flame, and it cannot be made larger. So a column is made of many,
 -- each { to the right, up } in pixels.
+-- The lower end of the pictures is faint, so they begin below the place, and a thinner cloud fills the gap.
 local COLUMN = {
-    { 0, 0 }, { -12, 70 }, { 14, 95 }, { -4, 170 }, { 34, 190 }, { 8, 265 }, { 48, 290 }, { 24, 365 }, { 72, 385 },
-    { 52, 470 },
+    { 0, -80 }, { 4, -45 }, { -12, 25 }, { 14, 50 }, { -4, 125 }, { 34, 145 }, { 8, 220 }, { 48, 245 }, { 24, 320 },
+    { 72, 340 }, { 52, 425 }, { 84, 470 },
 }
 local LARGE_COLUMN = {
     { 0, 0 }, { -34, 10 }, { 34, 20 }, { -12, 110 }, { 14, 135 }, { -30, 140 }, { -4, 210 }, { 34, 230 }, { 8, 305 },
@@ -50,7 +54,9 @@ end
 function OpenSuppliesFlames.show(fire)
     if isShown[fire] then return end
     isShown[fire] = true
-    local look = LOOKS[fire:getModData()[OpenSuppliesFlames.MARK]] or LOOKS.small
+    local data = fire:getModData()
+    local look = LOOKS[data[OpenSuppliesFlames.MARK]] or LOOKS.small
+    local right, up = data[OpenSuppliesFlames.RIGHT] or 0, data[OpenSuppliesFlames.UP] or 0
     fire:setLightRadius(look.light)
     -- A dedicated server draws nothing.
     if isServer() then return end
@@ -58,7 +64,8 @@ function OpenSuppliesFlames.show(fire)
     -- The flame comes last, in front of its smoke.
     if look.column then
         local color = ColorInfo.new(look.shade, look.shade, look.shade, 1)
-        for _, cloud in ipairs(look.column) do attach(fire, "Smoke", "03", cloud[1], cloud[2], color) end
+        if not look.flame then attach(fire, "Smoke", "01", right, up, color) end
+        for _, cloud in ipairs(look.column) do attach(fire, "Smoke", "03", right + cloud[1], up + cloud[2], color) end
     end
-    if look.flame then attach(fire, "Fire", look.flame, 0, 0, ColorInfo.new(1, 1, 1, 1)) end
+    if look.flame then attach(fire, "Fire", look.flame, right, up, ColorInfo.new(1, 1, 1, 1)) end
 end

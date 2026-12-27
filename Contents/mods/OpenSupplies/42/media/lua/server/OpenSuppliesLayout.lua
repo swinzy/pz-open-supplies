@@ -28,6 +28,12 @@ function OpenSuppliesLayout.toWorld(pose, origin, direction)
     return origin.x + x, origin.y + y, direction + pose.angle
 end
 
+--- The pose of a place on a vehicle: 'at' is seen from the driver, 'along' and 'across' from the vehicle's middle.
+function OpenSuppliesLayout.getPoseOn(vehiclePose, at)
+    local along, across = rotate(at.along or 0, at.across or 0, vehiclePose.angle)
+    return { along = vehiclePose.along + along, across = vehiclePose.across + across, angle = vehiclePose.angle + (at.angle or 0) }
+end
+
 -- 'size': { length, width, forward }, the last one how far the middle of the body is before the position.
 local function getBox(pose, size, margin)
     local forwardX, forwardY = rotate(1, 0, pose.angle)
