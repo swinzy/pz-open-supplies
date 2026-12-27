@@ -17,7 +17,7 @@
 
 A story mod says **when**, **where** and **what**. OpenSupplies chooses the time and the place, waits until somebody comes near, puts everything there exactly once, and cleans up later.
 
-**Players:** you only need it if another mod asks for it, such as [Supplies4Us](https://github.com/swinzy/pz-supplies4us).
+**Players:** you only need it if another mod asks for it, such as [Supplies4Us](https://steamcommunity.com/sharedfiles/filedetails/?id=3864607331).
 
 ## What it can do
 

@@ -17,7 +17,7 @@
 
 故事 mod 决定**什么时候**、**在哪里**、**有什么**。OpenSupplies 负责选时间和地点，等有人靠近时把所有东西放好，只放一次，之后再清理。
 
-**玩家：** 只有别的 mod 需要它时才用装，比如[物资归我（Supplies4Us）](https://github.com/swinzy/pz-supplies4us)。
+**玩家：** 只有别的 mod 需要它时才用装，比如[物资归我（Supplies4Us）](https://steamcommunity.com/sharedfiles/filedetails/?id=3864607331)。
 
 ## 能做什么
 
