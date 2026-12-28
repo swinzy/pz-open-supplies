@@ -4,5 +4,5 @@ description=Does nothing without a story mod. An engine for supply events: it de
 author=Stephen Zhang
 poster=poster.png
 icon=icon.png
-modversion=0.1.0
+modversion=0.1.1
 versionMin=42.23.0

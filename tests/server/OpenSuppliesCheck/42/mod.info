@@ -1,5 +1,5 @@
 name=OpenSupplies server check
 id=OpenSuppliesCheck
 description=Reports what stands at the place of the test event. Used by tests/server/run.sh only.
-modversion=0.1.0
+modversion=0.1.1
 versionMin=42.23.0

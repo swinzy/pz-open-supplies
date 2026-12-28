@@ -2,5 +2,5 @@ name=OpenSupplies test event
 id=OpenSuppliesTest
 description=One crate at a fixed place, for testing OpenSupplies. Not for real worlds.
 require=\OpenSupplies
-modversion=0.1.0
+modversion=0.1.1
 versionMin=42.23.0
