@@ -3,6 +3,7 @@
 -- area unloads except how they look, and may remove some when there are too many.
 if isClient() then return end
 
+require "OpenSuppliesPlaces"
 require "OpenSuppliesWalk"
 
 OpenSuppliesGroups = {}
@@ -101,27 +102,13 @@ local function getZombies()
     return zombies
 end
 
-local function isNearPlayer(x, y, minDistance)
-    local players = {}
-    if isServer() then
-        local online = getOnlinePlayers()
-        for i = 0, online:size() - 1 do table.insert(players, online:get(i)) end
-    else
-        for i = 0, 3 do table.insert(players, getSpecificPlayer(i)) end
-    end
-    for _, player in ipairs(players) do
-        if getDistance({ x = x, y = y }, player:getX(), player:getY()) < minDistance then return true end
-    end
-    return false
-end
-
 -- Members that are not where they should be, by ID: since when, and for how many game minutes. Not saved, because
 -- it must not go on over a restart.
 local absences = {}
 
 local function updateAbsence(member, group, isPresent)
     local isExpected = not isPresent and getSquare(math.floor(member.x), math.floor(member.y), group.z) ~= nil
-        and isNearPlayer(member.x, member.y, SEEN_DISTANCE)
+        and OpenSuppliesPlaces.isNearPlayer(member.x, member.y, SEEN_DISTANCE)
     if not isExpected then
         absences[member.id] = nil
         return
@@ -283,13 +270,19 @@ local function addHolder(group, square, isComing)
     group.minutesWaited = nil
 end
 
+-- Where a new zombie may appear without surprising anybody.
+local function isHidden(square, minDistance)
+    return square ~= nil and square:isFree(true) and SafeHouse.getSafeHouse(square) == nil
+        and not OpenSuppliesPlaces.isNearPlayer(square:getX(), square:getY(), minDistance)
+end
+
 -- All zombies of a group vanished without dying, and nobody could get the key any more: a new one has it.
 local function replaceHolder(group)
     for _ = 1, 20 do
         local x = group.x + ZombRand(-RESPAWN_RADIUS, RESPAWN_RADIUS + 1)
         local y = group.y + ZombRand(-RESPAWN_RADIUS, RESPAWN_RADIUS + 1)
         local square = getSquare(x, y, group.z)
-        if square and square:isFree(true) and not isNearPlayer(x, y, MIN_PLAYER_DISTANCE) then
+        if isHidden(square, MIN_PLAYER_DISTANCE) then
             addHolder(group, square, false)
             return
         end
@@ -302,7 +295,7 @@ local function replaceHolder(group)
         local x = math.floor(group.x + math.cos(angle) * distance)
         local y = math.floor(group.y + math.sin(angle) * distance)
         local square = getSquare(x, y, group.z)
-        if square and square:isFree(true) and square:isOutside() and not isNearPlayer(x, y, COMING_MIN_DISTANCE) then
+        if isHidden(square, COMING_MIN_DISTANCE) and square:isOutside() then
             addHolder(group, square, true)
             return
         end

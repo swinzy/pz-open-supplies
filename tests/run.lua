@@ -37,6 +37,13 @@ function getGameTime() return { getWorldAgeHours = function() return hours end }
 function getSpecificPlayer() return { getX = function() return 1000.5 end, getY = function() return 2000.5 end } end
 function getSquare() return nil end
 function getZones() return nil end
+local safehouse
+SafeHouse = {
+    getSafehouseOverlapping = function(x1, y1, x2, y2)
+        return safehouse and x1 < safehouse.x2 and x2 > safehouse.x1 and y1 < safehouse.y2 and y2 > safehouse.y1 and safehouse or nil
+    end,
+    getSafeHouse = function() return safehouse end,
+}
 SandboxVars = { OpenSupplies = { ExpireDays = 10, ExpireDaysAfterArrival = 5 } }
 ModData = { getOrCreate = function(tag) saved[tag] = saved[tag] or {} return saved[tag] end }
 local function addHandler(name) return { Add = function(f) handlers[name] = handlers[name] or {} table.insert(handlers[name], f) end } end
@@ -104,6 +111,17 @@ end
 check("nearPlayer stays in its range", minimum >= 50 and maximum <= 200)
 check("nearPlayer outside the area finds nothing",
     OpenSuppliesPlaces.choose({ nearPlayer = { min = 0, max = 50 }, area = { x1 = 0, y1 = 0, x2 = 100, y2 = 100 } }) == nil)
+
+-- The player stands at 1000, 2000.
+local around = { x1 = 900, y1 = 1900, x2 = 1100, y2 = 2100 }
+minimum = math.huge
+for _ = 1, 2000 do
+    local place = OpenSuppliesPlaces.choose({ area = around })
+    minimum = math.min(minimum, math.sqrt((place.x - 1000.5) ^ 2 + (place.y - 2000.5) ^ 2))
+end
+check("nothing appears before the eyes of a player", minimum >= 60 and minimum < 65)
+check("no place if a player is everywhere near", OpenSuppliesPlaces.choose({ area = { x1 = 980, y1 = 1980, x2 = 1020, y2 = 2020 } }) == nil)
+check("an exact position may be near a player", OpenSuppliesPlaces.choose({ x = 1000, y = 2000 }).x == 1000)
 
 local cancelled, seen
 OpenSupplies.register("Calls", {
@@ -427,6 +445,16 @@ if added[1] then triggerEvent("OnZombieDead", added[1]) end
 check("a holder that vanished near a player is replaced once, with the key",
     countBefore == 0 and #added == 1 and added[1].look == 9 and #added[1].items == 1)
 
+-- Nobody new appears in a safehouse, neither at the place nor on the way there.
+saved.OpenSupplies.groups, crowd, added, playerX = {}, {}, {}, 25
+OpenSuppliesGroups.add({ newZombie(9, 0) }, place, { key = key })
+safehouse = {}
+pass(20)
+local countInSafehouse = #added
+safehouse = nil
+pass(1)
+check("a lost holder is not replaced inside a safehouse", countInSafehouse == 0 and #added == 1)
+
 -- A player stays there: it comes from out of sight and walks to its place, also if it should stand still.
 saved.OpenSupplies.groups, crowd, added, playerX = {}, {}, {}, 0
 OpenSuppliesGroups.add({ newZombie(9, 3) }, place, { key = key, stayWithin = false, stayStill = true })
@@ -562,5 +590,22 @@ with, at = live(1, { expireDays = 3, expireDaysAfterArrival = false })
 check("a story mod can change both times", with and isAbout(at, 3))
 with, at = live(1, { expireDays = false, expireDaysAfterArrival = false })
 check("a story mod can keep supplies forever", with and at == nil)
+
+-- Somebody claims a safehouse beside an event that still waits.
+local function arrive(position)
+    near, withSupplies, saved.OpenSupplies.events = false, nil, {}
+    OpenSupplies.register("Neighbor", {
+        where = { area = { x1 = 5000, y1 = 5000, x2 = 5010, y2 = 5010 }, avoid = { safehouses = 20 } }, what = {},
+    })
+    OpenSupplies.start("Neighbor", position)
+    safehouse = { x1 = 5020, y1 = 5000, x2 = 5030, y2 = 5010 }
+    near = true
+    triggerEvent("EveryOneMinute")
+    safehouse = nil
+    return withSupplies ~= nil, #OpenSupplies.getPending()
+end
+local wasPlaced, waiting = arrive(nil)
+check("cancelled beside a new safehouse", not wasPlaced and waiting == 0 and wasLogged("a safehouse is too near now"))
+check("not at an exact position", (arrive({ x = 5005, y = 5005 })))
 
 if failed > 0 then os.exit(1) end

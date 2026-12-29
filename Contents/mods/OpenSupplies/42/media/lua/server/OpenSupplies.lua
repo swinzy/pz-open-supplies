@@ -225,7 +225,10 @@ function OpenSupplies.start(eventType, position, data)
         if data == nil then data = resultData end
     end
     -- A function may also return rules for the engine to choose by.
+    local avoidSafehouses
     if where ~= nil and type(where) ~= "function" and not OpenSuppliesPlaces.getProblem(where) then
+        -- Not for an exact position: somebody wanted the event just there.
+        if not OpenSuppliesPlaces.isPosition(where) then avoidSafehouses = where.avoid and where.avoid.safehouses end
         where = OpenSuppliesPlaces.choose(where)
     else
         where = nil
@@ -254,6 +257,7 @@ function OpenSupplies.start(eventType, position, data)
         expires = expireHours and hours + expireHours or nil,
         hoursAfterArrival = getExpireHours(definition.expireDaysAfterArrival, "ExpireDaysAfterArrival"),
         announce = definition.announce,
+        avoidSafehouses = avoidSafehouses,
         data = data,
     }
     getEvents()[id] = event
@@ -334,6 +338,13 @@ local function tryPlace(id, event)
     local definition = definitions[event.type]
     if not definition then
         warnOnce(id, event.type .. " " .. id .. " waits: no mod registers this type any more")
+        return
+    end
+
+    -- Somebody may have claimed a safehouse there since the event started.
+    if event.avoidSafehouses and OpenSuppliesPlaces.isNearSafehouse(event.x, event.y, event.avoidSafehouses) then
+        log(event.type .. " " .. id .. ": a safehouse is too near now")
+        OpenSupplies.cancel(id)
         return
     end
 

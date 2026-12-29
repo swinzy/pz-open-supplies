@@ -6,6 +6,8 @@ require "OpenSuppliesLayout"
 OpenSuppliesPlaces = {}
 
 local MAX_ATTEMPTS = 500
+-- An event would appear before the eyes of a player who is already there. Farther away nobody sees it.
+local MIN_PLAYER_DISTANCE = 60
 
 function OpenSuppliesPlaces.isPosition(where)
     return type(where) == "table" and type(where.x) == "number" and type(where.y) == "number"
@@ -50,6 +52,22 @@ local function pickPlayer()
     local players = getOnlinePlayers()
     if players:size() == 0 then return nil end
     return players:get(ZombRand(players:size()))
+end
+
+--- True if a player is closer to a place than this distance.
+function OpenSuppliesPlaces.isNearPlayer(x, y, distance)
+    local players = {}
+    if isServer() then
+        local online = getOnlinePlayers()
+        for i = 0, online:size() - 1 do table.insert(players, online:get(i)) end
+    else
+        for i = 0, 3 do table.insert(players, getSpecificPlayer(i)) end
+    end
+    for _, player in ipairs(players) do
+        local dx, dy = x - player:getX(), y - player:getY()
+        if math.sqrt(dx * dx + dy * dy) < distance then return true end
+    end
+    return false
 end
 
 -- Zone types that the game leaves out when it loads a map's objects.lua, because it takes them from the
@@ -185,6 +203,11 @@ local function findStraight(x, y, rectangle, straight)
     return nil
 end
 
+--- True if a safehouse is closer to a place than this distance.
+function OpenSuppliesPlaces.isNearSafehouse(x, y, distance)
+    return SafeHouse.getSafehouseOverlapping(x - distance, y - distance, x + distance + 1, y + distance + 1) ~= nil
+end
+
 local function isAvoided(x, y, avoid)
     if avoid.buildings then
         local distance = avoid.buildings
@@ -193,13 +216,7 @@ local function isAvoided(x, y, avoid)
             distance * 2 + 1, distance * 2 + 1, buildings)
         if buildings:size() > 0 then return true end
     end
-    if avoid.safehouses then
-        local distance = avoid.safehouses
-        if SafeHouse.getSafehouseOverlapping(x - distance, y - distance, x + distance + 1, y + distance + 1) then
-            return true
-        end
-    end
-    return false
+    return avoid.safehouses ~= nil and OpenSuppliesPlaces.isNearSafehouse(x, y, avoid.safehouses)
 end
 
 local function intersect(a, b)
@@ -248,8 +265,13 @@ function OpenSuppliesPlaces.choose(where)
             isGood = found ~= nil
             if found then x, y, direction = math.floor(found.x), math.floor(found.y), found.direction + ZombRand(2) * 180 end
         end
-        if isGood and (not player or isInRange(x, y, player, range))
-            and not (where.avoid and isAvoided(x, y, where.avoid)) then
+        -- With 'nearPlayer', the story mod says how near it may be.
+        if player then
+            isGood = isGood and isInRange(x, y, player, range)
+        else
+            isGood = isGood and not OpenSuppliesPlaces.isNearPlayer(x, y, MIN_PLAYER_DISTANCE)
+        end
+        if isGood and not (where.avoid and isAvoided(x, y, where.avoid)) then
             return { x = x, y = y, z = 0, direction = direction }
         end
     end

@@ -154,6 +154,11 @@ across to find room for all its vehicles. If there is none, the event is cancell
 Only what a definition asks to avoid is avoided. Without `avoid`, events may happen in towns and safehouses too. A story
 mod should let the server owner choose the zones and distances of its events.
 
+No event starts within 60 squares of a player, because it would appear before their eyes. If there is no other place, it does not
+start. This does not count with `nearPlayer`, whose `min` says how near it may be, or at an exact position.
+
+If somebody claims a safehouse within the distance to avoid while the event waits, it is cancelled. An exact position stays.
+
 A position may have a `direction` for its scene: 0 is east, 90 south. Without one, it is that of the road there, or random; away
 from roads, the scene is turned if it does not fit.
 
@@ -194,7 +199,7 @@ Each stage calls a function of the definition, then a Lua event that any mod can
 |---|---|---|---|
 | `onStarted(event)` | `OnOpenSuppliesStarted` | Time and place are chosen | |
 | `onPlaced(event, objects)` | `OnOpenSuppliesPlaced` | Everything stands in the world | `objects.containers`, `vehicles`, `zombies`, `corpses`, `groundItems`, `scenery`, `fires`: lists |
-| `onCancelled(event)` | `OnOpenSuppliesCancelled` | Cancelled before it was placed, or no room for its scene | |
+| `onCancelled(event)` | `OnOpenSuppliesCancelled` | Cancelled before it was placed, no room for its scene, or a new safehouse beside it | |
 | `onCleaned(event, result)` | `OnOpenSuppliesCleaned` | The supplies have expired and the place is loaded | `result.removed`, `result.kept` |
 
 `event` has `id`, `type`, `x`, `y`, `z`, `direction`, `worldHours`, `announce` and `data`. `data` is saved with the event: it may

@@ -7,13 +7,13 @@
 set -u
 PZTEST=$(realpath "$1"); shift
 if [ $# -ne 1 ]; then
-    [ $# -eq 0 ] && set -- restart crash clean group home stray scenes keys fences fires
+    [ $# -eq 0 ] && set -- restart crash clean group home stray scenes keys fences fires neighbors
     RESULT=0
     for scenario in "$@"; do "$0" "$PZTEST" "$scenario" || RESULT=1; done
     exit $RESULT
 fi
 SCENARIO=$1
-case $SCENARIO in restart | crash | clean | group | home | stray | scenes | keys | fences | fires) ;; *) echo "unknown scenario: $SCENARIO"; exit 1 ;; esac
+case $SCENARIO in restart | crash | clean | group | home | stray | scenes | keys | fences | fires | neighbors) ;; *) echo "unknown scenario: $SCENARIO"; exit 1 ;; esac
 say() { echo "[$SCENARIO] ok: $*"; }
 HERE=$(realpath "$(dirname "$0")"); ROOT=$(realpath "$HERE/../..")
 SESSION=${TEST_SESSION:?set it to the name that pztest shows as the user of the server}
@@ -109,6 +109,11 @@ fires)
     wait_for "Check\] fires .* burning=1 others=0\\."; say "two went out first"
     wait_for "Check\] fires minute=16 burning=0 others=0\\."; say "all went out, nothing else burns"
     grep -E "Check\] dangerous squares=[1-9]" "$LOG" | head -3 | grep . && fail "who walks there catches fire"; say "nobody can catch fire" ;;
+neighbors)
+    wait_for "Check\] player nearest=6[0-9] started=false\."; say "nothing starts beside a player"
+    wait_for "Check\] neighbor started=true refused=true\."
+    load; wait_for "Check\] neighbor cancelled"; wait_for "Check\] safehouse inside=true outside=false\."
+    wait_for "$PLACED"; say "cancelled beside a new safehouse, except at an exact position" ;;
 scenes | keys | fences)
     printf '%s\n' "10900 10030" "10870 10000" "10870 10060" "10930 10000" "10930 10060" "10900 10000" "10900 10060" "10870 10030" "10930 10030" > "$WORK/area"
     wait_for "Check\] $SCENARIO rounds="

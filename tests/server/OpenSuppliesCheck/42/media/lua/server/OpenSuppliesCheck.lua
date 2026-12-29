@@ -691,3 +691,47 @@ if require("OpenSuppliesCheckScenario") == "fires" then
         print("[Check] dangerous squares=" .. dangerous .. " minute=" .. minutes .. ".")
     end)
 end
+
+-- Nothing appears in front of a player who is already there, or beside a safehouse that is newer than the event.
+if require("OpenSuppliesCheckScenario") == "neighbors" then
+    local area = { x1 = X - 1, y1 = Y - 1, x2 = X + 1, y2 = Y + 1 }
+    OpenSupplies.register("Check.Neighbor", {
+        where = { area = area, avoid = { safehouses = 20 } },
+        what = { supplies = { { container = "militaryCrate", items = { "Base.Axe" } } } },
+        onCancelled = function() print("[Check] neighbor cancelled") end,
+        onPlaced = function() print("[Check] neighbor placed") end,
+    })
+
+    local function checkPlayer()
+        local realGetPlayers = getOnlinePlayers
+        local player = { getX = function() return X end, getY = function() return Y end }
+        getOnlinePlayers = function()
+            return { size = function() return 1 end, get = function() return player end }
+        end
+        local around = { x1 = X - 100, y1 = Y - 100, x2 = X + 100, y2 = Y + 100 }
+        local nearest = math.huge
+        for _ = 1, 500 do
+            local place = OpenSuppliesPlaces.choose({ area = around })
+            nearest = math.min(nearest, math.sqrt((place.x - X) ^ 2 + (place.y - Y) ^ 2))
+        end
+        local isStarted = OpenSupplies.start("Check.Neighbor") ~= nil
+        getOnlinePlayers = realGetPlayers
+        print("[Check] player nearest=" .. math.floor(nearest) .. " started=" .. tostring(isStarted) .. ".")
+    end
+
+    local minutes = 0
+    Events.EveryOneMinute.Add(function()
+        minutes = minutes + 1
+        if minutes ~= 3 then return end
+        checkPlayer()
+        local isStarted = OpenSupplies.start("Check.Neighbor") ~= nil
+        SafeHouse.addSafeHouse(X + 10, Y, 5, 5, "Somebody")
+        local isRefused = OpenSupplies.start("Check.Neighbor") == nil
+        print("[Check] neighbor started=" .. tostring(isStarted) .. " refused=" .. tostring(isRefused) .. ".")
+    end)
+    Events.OnOpenSuppliesCancelled.Add(function()
+        local inside, outside = getSquare(X + 12, Y + 2, 0), getSquare(X, Y, 0)
+        print("[Check] safehouse inside=" .. tostring(SafeHouse.getSafeHouse(inside) ~= nil) .. " outside="
+            .. tostring(SafeHouse.getSafeHouse(outside) ~= nil) .. ".")
+    end)
+end
