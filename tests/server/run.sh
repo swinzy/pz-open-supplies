@@ -1,32 +1,42 @@
 #!/bin/bash
 # Checks on a real dedicated server that events appear exactly once and complete: far away, over a restart,
 # after coming back, and after a crash between saving the map and saving the event list.
-# Usage: TEST_SESSION=<name> tests/server/run.sh <pztest> [scenario...]
-# pztest is a tool that starts and stops a test server; it is not part of this repository.
-# One scenario after the other, each in a new world. All of them by default. SEED=<text> makes the same world again.
+# Usage: TEST_SESSION=<name> tests/server/run.sh [scenario...]
+# Needs pz-dev, a tool that makes temporary test servers; it is not part of this repository.
+# Each scenario has a server and a world of its own, deleted at the end. All scenarios by default.
+# JOBS=<number> runs that many at once. SEED=<text> makes the same world again. LOG_DIR=<folder> keeps the logs.
+# If pz-dev works on another computer, set TMPDIR to a folder that both have at the same path.
 set -u
-PZTEST=$(realpath "$1"); shift
+SESSION=${TEST_SESSION:?set it to the name that pz-dev shows as the user of the servers}
 if [ $# -ne 1 ]; then
     [ $# -eq 0 ] && set -- restart crash clean group home stray scenes keys fences fires neighbors
-    RESULT=0
-    for scenario in "$@"; do "$0" "$PZTEST" "$scenario" || RESULT=1; done
-    exit $RESULT
+    printf '%s\n' "$@" | xargs -P "${JOBS:-1}" -I {} "$0" {} && exit 0
+    exit 1
 fi
 SCENARIO=$1
 case $SCENARIO in restart | crash | clean | group | home | stray | scenes | keys | fences | fires | neighbors) ;; *) echo "unknown scenario: $SCENARIO"; exit 1 ;; esac
 say() { echo "[$SCENARIO] ok: $*"; }
 HERE=$(realpath "$(dirname "$0")"); ROOT=$(realpath "$HERE/../..")
-SESSION=${TEST_SESSION:?set it to the name that pztest shows as the user of the server}
-WORK=$(mktemp -d); IS_OURS=
-LOG=$(dirname "$PZTEST")/auto/server.log
+SERVER=$SESSION-$SCENARIO
+WORK=$(mktemp -d); IS_CREATED=; FOLLOWER=
+LOG=$WORK/server.log
 AREA="10900 10030"
 finish() {
-    [ -n "$IS_OURS" ] && { save_log; "$PZTEST" stop auto $SESSION > /dev/null; }
+    [ -n "$FOLLOWER" ] && save_log
+    [ -n "$IS_CREATED" ] && { end kill > /dev/null; pz delete -y "$SERVER" > /dev/null || echo "[$SCENARIO] $SERVER was not deleted"; }
     [ -n "${LOG_DIR:-}" ] && mkdir -p "$LOG_DIR/$SCENARIO" && cp "$WORK"/log.* "$LOG_DIR/$SCENARIO/"
     rm -rf "$WORK"
 }
 trap finish EXIT
 fail() { echo "[$SCENARIO] FAIL: $*"; grep -E "\[(Check|OpenSupplies)" "$LOG" | tail -25 | cut -c1-250; exit 1; }
+
+# pz <command> [arguments...]
+pz() { local command=$1; shift; pz-dev "$command" --as "$SESSION" "$@" < /dev/null; }
+# end stop|kill
+end() {
+    pz "$1" "$SERVER" > "$WORK/end" 2>&1 || { cat "$WORK/end"; echo "[$SCENARIO] FAIL: $1 did not work"; return 1; }
+    [ -z "$FOLLOWER" ] || { kill "$FOLLOWER"; wait "$FOLLOWER"; FOLLOWER=; } 2> /dev/null
+}
 
 mkdir -p "$WORK/classes"
 cp -r "$HERE/OpenSuppliesCheck" "$WORK/"
@@ -34,18 +44,27 @@ echo "return \"$SCENARIO\"" > "$WORK/OpenSuppliesCheck/42/media/lua/server/OpenS
 javac --release 21 -d "$WORK/classes" "$HERE/AreaLoader.java" || exit 1
 
 save_log() { cp "$LOG" "$WORK/log.$RUN" 2>/dev/null; }
-# start <number> [--keep-world]
+pz-dev create server "$SERVER" steam=off memory=4g ini.PauseEmpty=false ini.SaveWorldEveryMinutes=0 ${SEED:+"ini.Seed=$SEED"} \
+    < /dev/null > /dev/null || { echo "[$SCENARIO] FAIL: server not created"; exit 1; }
+IS_CREATED=1
+pz-dev lock "$SERVER" "$SESSION" < /dev/null > /dev/null
+for mod in "$ROOT/Contents/mods/OpenSupplies" "$ROOT/tests/OpenSuppliesTest" "$WORK/OpenSuppliesCheck"; do
+    pz-dev mods install "$mod" -i "$SERVER" --as "$SESSION" < /dev/null > /dev/null \
+        || { echo "[$SCENARIO] FAIL: mod not installed: $mod"; exit 1; }
+done
+# start <number>
 start() {
-    RUN=$1; shift
-    "$PZTEST" start auto $SESSION "$ROOT/Contents/mods/OpenSupplies" "$ROOT/tests/OpenSuppliesTest" "$WORK/OpenSuppliesCheck" \
-        -o SaveWorldEveryMinutes=0 ${SEED:+-o Seed=$SEED} --classpath "$WORK/classes" --main AreaLoader -D area.file="$WORK/area" "$@" > "$WORK/start" 2>&1 \
-        || { tail -5 "$WORK/start"; IS_OURS=; echo "[$SCENARIO] FAIL: server not started"; exit 1; }
-    IS_OURS=1
+    RUN=$1
+    pz start "$SERVER" --classpath "$WORK/classes" --main AreaLoader -D area.file="$WORK/area" > "$WORK/start" 2>&1 \
+        || { tail -5 "$WORK/start"; echo "[$SCENARIO] FAIL: server not started"; exit 1; }
+    # Each start begins a new log.
+    pz-dev log -n 1000000 -f "$SERVER" < /dev/null > "$LOG" 2>&1 &
+    FOLLOWER=$!
 }
 # Waits for a line that appears after the current end of the log.
 wait_for() {
     local from=${2:-1}
-    for _ in $(seq 160); do
+    for _ in $(seq 320); do
         tail -n +"$from" "$LOG" | grep -q -- "$1" && return
         sleep 0.5
     done
@@ -54,9 +73,9 @@ wait_for() {
 mark() { echo $(($(wc -l < "$LOG") + 1)); }
 load() { echo "$AREA" > "$WORK/area"; }
 unload() { rm -f "$WORK/area"; }
-stop() { save_log; "$PZTEST" stop auto $SESSION --hold > /dev/null; }
-crash() { save_log; "$PZTEST" kill auto $SESSION > /dev/null; }
-save() { local m; m=$(mark); "$PZTEST" send auto save; wait_for "World saved" "$m"; }
+stop() { save_log; end stop || exit 1; }
+crash() { save_log; end kill || exit 1; }
+save() { local m; m=$(mark); pz send "$SERVER" save > /dev/null; wait_for "World saved" "$m"; }
 
 PLACED="Check\] loaded crates=1 items=4 pending=0"
 unload; start 1
@@ -68,18 +87,18 @@ done
 say "places found in fields, on roads and in towns"
 case $SCENARIO in
 restart)
-    stop; start 2 --keep-world
+    stop; start 2
     wait_for "Check\] unloaded pending=1"; say "still waiting after a restart"
     load; wait_for "$PLACED"; say "placed once with its items"
     m=$(mark); unload; wait_for "Check\] unloaded" "$m"
     m=$(mark); load; wait_for "$PLACED" "$m"; say "the same after coming back"
-    stop; start 3 --keep-world
+    stop; start 3
     wait_for "$PLACED"; say "the same after another restart" ;;
 crash)
     save
     load; wait_for "$PLACED"; say "placed once with its items"
     m=$(mark); unload; wait_for "Check\] unloaded" "$m"
-    sleep 3; crash; unload; start 2 --keep-world
+    sleep 3; crash; unload; start 2
     wait_for "Check\] unloaded pending=1"; say "the crash lost the record but not the crate"
     load; wait_for "was already placed"; wait_for "$PLACED"; say "not placed a second time" ;;
 clean)
