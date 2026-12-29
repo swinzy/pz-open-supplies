@@ -96,10 +96,11 @@ local function touch()
     print("[Check] touched one crate")
 end
 
-local function findVehicles()
+local function findVehicles(radius)
+    radius = radius or 8
     local found, seen = {}, {}
-    for x = X - 8, X + 8 do
-        for y = Y - 8, Y + 8 do
+    for x = X - radius, X + radius do
+        for y = Y - radius, Y + radius do
             local square = getSquare(x, y, 0)
             local vehicle = square and square:getVehicleContainer()
             if vehicle and not seen[vehicle:getId()] then
@@ -123,6 +124,30 @@ local function findZombies(outfit)
         end
     end
     return found
+end
+
+-- Removes the cars that the map has parked near the place. Its squares are free from the next tick on.
+local function clearVehicles()
+    local vehicles = findVehicles(40)
+    for _, vehicle in ipairs(vehicles) do vehicle:permanentlyRemove() end
+    print("[Check] removed parked vehicles: " .. #vehicles)
+end
+
+-- Removes zombies and bodies, those of earlier rounds too, so that they do not fill the place.
+local function clearZombies()
+    for _, zombie in ipairs(findZombies(nil)) do
+        zombie:removeFromWorld()
+        zombie:removeFromSquare()
+    end
+    for x = X - 40, X + 40 do
+        for y = Y - 40, Y + 40 do
+            local square = getSquare(x, y, 0)
+            local bodies = square and square:getStaticMovingObjects()
+            for i = bodies and bodies:size() - 1 or -1, 0, -1 do
+                if instanceof(bodies:get(i), "IsoDeadBody") then square:removeCorpse(bodies:get(i), false) end
+            end
+        end
+    end
 end
 
 -- After the group was unloaded and loaded again: kill it and look for the key.
@@ -367,7 +392,7 @@ if require("OpenSuppliesCheckScenario") == "scenes" then
         end,
     }
     local names = { "side", "headOn", "pileUp", "camp" }
-    local round, ticks, last, isDone = 0, 0, nil, false
+    local round, ticks, last, isCleared, isDone = 0, 0, nil, false, false
     local result = { missing = 0, turned = 0, moved = 0, noRoom = 0, other = 0, widest = 0 }
     Events.OnTick.Add(function()
         if isDone or not OpenSuppliesPlacement.isLoaded({ x = X, y = Y, z = 0 }, 32) then return end
@@ -383,6 +408,12 @@ if require("OpenSuppliesCheckScenario") == "scenes" then
             last = nil
             return
         end
+        if round == 0 and not isCleared then
+            isCleared = true
+            clearVehicles()
+            return
+        end
+        clearZombies()
         if round == 96 then
             isDone = true
             print("[Check] scenes rounds=" .. round .. " missing=" .. result.missing .. " turned=" .. result.turned
@@ -427,7 +458,7 @@ if require("OpenSuppliesCheckScenario") == "keys" then
     local MODELS = { "Base.CarNormal", "Base.SmallCar", "Base.SUV", "Base.PickUpTruck", "Base.Van", "Base.StepVan" }
     local KINDS = { "ignition", "gloveBox", "none", "supply", "corpse", "holder", "vanished", "coming" }
     local ROUNDS = 104
-    local round, ticks, wrong, isDone = 0, 0, 0, false
+    local round, ticks, wrong, isCleared, isDone = 0, 0, 0, false, false
 
     local function countIn(container, keyId)
         local count = 0
@@ -550,6 +581,12 @@ if require("OpenSuppliesCheckScenario") == "keys" then
         if isDone or not OpenSuppliesPlacement.isLoaded({ x = X, y = Y, z = 0 }, 32) then return end
         ticks = ticks + 1
         if ticks % 2 ~= 0 then return end
+        if not isCleared then
+            isCleared = true
+            clearVehicles()
+            return
+        end
+        clearZombies()
         round = round + 1
         local kind = KINDS[round % #KINDS + 1]
         local problem = run(kind)

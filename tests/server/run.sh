@@ -77,6 +77,13 @@ stop() { save_log; end stop || exit 1; }
 crash() { save_log; end kill || exit 1; }
 save() { local m; m=$(mark); pz send "$SERVER" save > /dev/null; wait_for "World saved" "$m"; }
 
+pass() {
+    save_log
+    if grep -hE "\[OpenSupplies\].*(failed|skipped|unknown)|attempted|lua:[0-9]+" "$WORK"/log.* | grep -i opensupplies | grep -v "missing_01_1"; then fail "errors in the log"; fi
+    echo "[$SCENARIO] PASS"
+    exit 0
+}
+
 PLACED="Check\] loaded crates=1 items=4 pending=0"
 unload; start 1
 wait_for "Check\] unloaded pending=1"; say "started far away, waits"
@@ -141,12 +148,12 @@ scenes | keys | fences)
         grep -q "fences .*N=true.* W=true" "$LOG" || fail "the test has no fences"
         grep -q "fences rounds=.* placed=[1-9][0-9]* unknown=0 across=0 onLamp=0\\." "$LOG" || fail "a vehicle stands on a fence or a lamp post"
         say "no vehicle stands on a fence or a lamp post"
-        save_log; echo "[fences] PASS"; exit 0
+        pass
     fi
     if [ "$SCENARIO" = keys ]; then
         grep -q "keys rounds=.* wrong=0" "$LOG" || fail "a key is not where it should be"
         say "every key is where the event says"
-        save_log; echo "[keys] PASS"; exit 0
+        pass
     fi
     grep -q "missing=0 turned=0 moved=0 other=0" "$LOG" || fail "scenes are not as described"
     say "vehicles stand as described, in all directions" ;;
@@ -156,6 +163,4 @@ stray)
     grep -q "stray rounds=.* bad=0 useless=0 " "$LOG" || fail "keys of the game are left, or the group had not exactly one"
     say "among other zombies, only the key of the group is left" ;;
 esac
-save_log
-if grep -hE "\[OpenSupplies\].*(failed|skipped|unknown)|attempted|lua:[0-9]+" "$WORK"/log.* | grep -i opensupplies | grep -v "missing_01_1"; then fail "errors in the log"; fi
-echo "[$SCENARIO] PASS"
+pass
