@@ -232,3 +232,7 @@ After a server crash, an event that was already in the saved map is not placed a
   `OpenSupplies.changeZombies(event.id, { ignoresSounds = false }, "guards")`. Without an `id`, zombies that never had
   any of the three, nor a key, are not known any more. All are forgotten after 60 days, except with a key.
 - `OpenSupplies.getPending()` lists the events that have not been placed, `OpenSupplies.getTypes()` all types.
+- `OpenSuppliesFlames.find(square)` returns the fire of an event on this square, or nil. The square must be loaded, not nil.
+  It finds fires of every `look` and of every story mod, but no campfires or other fires of the game. A fire with `on`
+  stands up to 4 squares from its place on the vehicle, towards the viewer: look at `x + 1, y + 1` to `x + 4, y + 4` too.
+  To put it out early, on the server: `square:transmitRemoveItemFromSquare(fire)`.
