@@ -66,6 +66,7 @@ OpenSupplies.register("MyMod.Parcel", {
 
 - `luajit tests/run.lua`：不开游戏，检查逻辑。
 - `tests/server/run.sh`：在真正的专用服务器上全部试一遍。
+- `tests/client/corpses.lua`：用两个真实客户端，把尸体从事件的火里拖出来。
 - `tests/OpenSuppliesTest`：一个示例 mod，每种功能都有一个例子。
 
 ## 许可证

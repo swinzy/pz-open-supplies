@@ -66,6 +66,7 @@ Everything else is in [Writing a story mod](docs/story-mods.md). **The interface
 
 - `luajit tests/run.lua` checks the logic without the game.
 - `tests/server/run.sh` tries everything on a real dedicated server.
+- `tests/client/corpses.lua` lets two real clients drag corpses out of the fires of events.
 - `tests/OpenSuppliesTest` is a mod with one example of each feature.
 
 ## Licence

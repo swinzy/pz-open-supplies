@@ -66,6 +66,7 @@ OpenSupplies.register("MyMod.Parcel", {
 
 - `luajit tests/run.lua` перевіряє логіку без гри.
 - `tests/server/run.sh` випробовує все на справжньому виділеному сервері.
+- `tests/client/corpses.lua`: два справжні клієнти витягують трупи з вогню подій.
 - `tests/OpenSuppliesTest` — мод із прикладом кожної можливості.
 
 ## Ліцензія
